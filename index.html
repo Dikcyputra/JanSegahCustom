@@ -837,8 +837,20 @@
 console.log("DEBUG SIMPAN:", { isFirebaseLive, db, COLLECTION_NAME, docId, payload });
             if (isFirebaseLive && db) {
                 try {
-                    await setDoc(doc(db, COLLECTION_NAME, docId), payload, { merge: true });
-                    showToast(`Pesanan ${nota} tersimpan ke Firebase!`, "success");
+                   const url = `https://firestore.googleapis.com/v1/projects/jansegahtracking/databases/(default)/documents/${COLLECTION_NAME}/${docId}`;
+const fields = {};
+for (const [k, v] of Object.entries(payload)) {
+    if (typeof v === "number") fields[k] = { integerValue: Math.round(v) };
+    else if (typeof v === "boolean") fields[k] = { booleanValue: v };
+    else fields[k] = { stringValue: String(v ?? "") };
+}
+const res = await fetch(url, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fields })
+});
+if (!res.ok) throw new Error("HTTP " + res.status + ": " + await res.text());
+showToast(`Pesanan ${nota} tersimpan ke Firebase!`, "success");
                 } catch (err) {
                     console.error("Firestore save error:", err);
                     showToast("Gagal menyimpan ke Firebase. Periksa Security Rules.", "error");
