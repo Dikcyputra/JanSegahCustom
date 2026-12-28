@@ -832,7 +832,7 @@
             };
 
             const docId = editId || nota;
-
+console.log("DEBUG SIMPAN:", { isFirebaseLive, db, COLLECTION_NAME, docId, payload });
             if (isFirebaseLive && db) {
                 try {
                     await setDoc(doc(db, COLLECTION_NAME, docId), payload, { merge: true });
