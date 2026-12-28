@@ -601,7 +601,7 @@
                     const app = initializeApp(firebaseConfig);
                     db = initializeFirestore(app, {
     experimentalForceLongPolling: true
-});
+}, "default");
                     isFirebaseLive = true;
 
                     if (syncBadge) {
@@ -837,7 +837,7 @@
 console.log("DEBUG SIMPAN:", { isFirebaseLive, db, COLLECTION_NAME, docId, payload });
             if (isFirebaseLive && db) {
                 try {
-                   const url = `https://firestore.googleapis.com/v1/projects/jansegahtracking/databases/(default)/documents/${COLLECTION_NAME}/${docId}`;
+                   const url = `https://firestore.googleapis.com/v1/projects/jansegahtracking/databases/default/documents/${COLLECTION_NAME}/${docId}`;
 const fields = {};
 for (const [k, v] of Object.entries(payload)) {
     if (typeof v === "number") fields[k] = { integerValue: Math.round(v) };
