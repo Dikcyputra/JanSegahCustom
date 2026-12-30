@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Jadwal Panggung — Kalender Job Siang &amp; Malam</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            stage: {
+              950: '#09090b',
+              900: '#0f172a',
+              850: '#131c31',
+              800: '#1e293b',
+              700: '#334155',
+              600: '#475569',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      background-color: #09090b;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(245, 158, 11, 0.08) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(99, 102, 241, 0.10) 0px, transparent 50%);
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .glass {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .cal-cell {
+      min-height: 82px;
+    }
+    @media (min-width: 640px) {
+      .cal-cell {
+        min-height: 108px;
+      }
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[100] hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-stage-800 border border-stage-600 shadow-2xl text-sm font-semibold text-white transition-all">
+    <span id="toastIcon">✅</span>
+    <span id="toastMsg">Berhasil</span>
+  </div>
+
+  <!-- Main Container -->
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5">
+
+    <!-- 1. HEADER BERSIH -->
+    <header class="glass rounded-2xl border border-stage-700/80 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500 via-orange-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0 text-xl">
+          🎤
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white flex flex-wrap items-center gap-2">
+            <span>Jadwal Panggung</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-stage-800 border border-stage-600 text-amber-300">Siang &amp; Malam</span>
+          </h1>
+          <p class="text-xs text-slate-400 mt-0.5 flex items-center gap-2">
+            <span id="dbStatusDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="dbStatusText">Memuat data jadwal...</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Filter Cepat + Tombol Admin -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex rounded-xl bg-stage-950/80 border border-stage-700 p-1 gap-1" role="group" aria-label="Filter Sesi">
+          <button type="button" data-filter="all"
+            class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-stage-700 text-white">
+            Semua Sesi
+          </button>
+          <button type="button" data-filter="SIANG"
+            class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-400 hover:text-amber-300">
+            ☀️ Siang
+          </button>
+          <button type="button" data-filter="MALAM"
+            class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-400 hover:text-indigo-300">
+            🌙 Malam
+          </button>
+        </div>
+
+        <button type="button" id="btnAddQuick"
+          class="hidden items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 shadow-lg shadow-amber-500/20 transition cursor-pointer">
+          <span>＋</span> Tambah Job
+        </button>
+
+        <button type="button" id="btnAdminToggle"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-stage-800 hover:bg-stage-700 border border-stage-600 text-slate-200 transition cursor-pointer">
+          <span id="adminBtnIcon">🔒</span>
+          <span id="adminBtnLabel">Mode Admin</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Banner Mode Admin Aktif -->
+    <div id="adminBanner" class="hidden rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200">
+      <div class="flex items-center gap-2 font-medium">
+        <span>⚡</span>
+        <span><strong>Mode Admin Aktif:</strong> Klik tanggal pada kalender atau tombol <em>Tambah Job</em> untuk input jadwal. Validasi anti-bentrok aktif otomatis.</span>
+      </div>
+      <button type="button" id="btnAdminLogout" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 font-bold text-amber-200 cursor-pointer">
+        Keluar Admin
+      </button>
+    </div>
+
+    <!-- 2. PANEL JADWAL TERDEKAT (UPCOMING EVENTS) -->
+    <section class="glass rounded-2xl border border-stage-700/80 p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500/20 to-indigo-500/20 border border-amber-500/30 flex items-center justify-center text-sm">
+            ⚡
+          </div>
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-white tracking-tight">Jadwal Terdekat</h2>
+            <p class="text-[11px] sm:text-xs text-slate-400">Agenda panggung mendatang, otomatis urut dari tanggal terdekat (Siang sebelum Malam)</p>
+          </div>
+        </div>
+        <span id="upcomingCountBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-stage-800 border border-stage-600 text-slate-300">
+          0 Agenda
+        </span>
+      </div>
+
+      <div id="upcomingList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        <!-- Diisi otomatis oleh JavaScript -->
+      </div>
+    </section>
+
+    <!-- 3. KALENDER BULANAN RESPONSIF -->
+    <section class="glass rounded-2xl border border-stage-700/80 p-4 sm:p-5 space-y-4">
+      <!-- Navigasi Bulan -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnPrevMonth" aria-label="Bulan Sebelumnya"
+            class="w-9 h-9 rounded-xl bg-stage-800 hover:bg-stage-700 border border-stage-600 flex items-center justify-center text-slate-200 font-bold transition cursor-pointer">
+            ‹
+          </button>
+          <h2 id="monthYearLabel" class="text-base sm:text-lg font-extrabold text-white min-w-[165px] text-center">
+            Bulan Tahun
+          </h2>
+          <button type="button" id="btnNextMonth" aria-label="Bulan Berikutnya"
+            class="w-9 h-9 rounded-xl bg-stage-800 hover:bg-stage-700 border border-stage-600 flex items-center justify-center text-slate-200 font-bold transition cursor-pointer">
+            ›
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-3 text-[11px] font-semibold text-slate-300">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span> Siang
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-sm bg-indigo-500"></span> Malam
+            </span>
+          </div>
+          <button type="button" id="btnToday"
+            class="px-3 py-1.5 rounded-xl text-xs font-bold bg-stage-800 hover:bg-stage-700 border border-stage-600 text-slate-200 transition cursor-pointer">
+            Hari Ini
+          </button>
+        </div>
+      </div>
+
+      <!-- Nama Hari -->
+      <div class="grid grid-cols-7 gap-1.5 sm:gap-2 text-center text-[11px] font-bold uppercase tracking-wider text-slate-400">
+        <div class="py-1.5 text-rose-400">Min</div>
+        <div class="py-1.5">Sen</div>
+        <div class="py-1.5">Sel</div>
+        <div class="py-1.5">Rab</div>
+        <div class="py-1.5">Kam</div>
+        <div class="py-1.5">Jum</div>
+        <div class="py-1.5 text-amber-400">Sab</div>
+      </div>
+
+      <!-- Grid Tanggal Kalender -->
+      <div id="calendarGrid" class="grid grid-cols-7 gap-1.5 sm:gap-2">
+        <!-- Diisi otomatis oleh JavaScript -->
+      </div>
+    </section>
+
+    <footer class="text-center text-[11px] text-slate-500 py-2">
+      Kalender Jadwal Panggung (Siang &amp; Malam) • Siap Deploy di GitHub Pages &amp; PWA
+    </footer>
+  </div>
+
+  <!-- MODAL: DETAIL JOB -->
+  <div id="modalDetail" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl bg-stage-900 border border-stage-700 shadow-2xl overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-stage-800 flex items-start justify-between gap-3">
+        <div class="space-y-1.5">
+          <div id="detailBadges" class="flex flex-wrap items-center gap-1.5"></div>
+          <h3 id="detailTitle" class="text-lg font-extrabold text-white leading-snug">Nama Acara</h3>
+          <p id="detailDate" class="text-xs font-semibold text-slate-400"></p>
+        </div>
+        <button type="button" data-close="modalDetail"
+          class="w-8 h-8 rounded-lg bg-stage-800 hover:bg-stage-700 text-slate-300 flex items-center justify-center cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-4 text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="rounded-xl bg-stage-950/70 border border-stage-800 p-3">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">📍 Lokasi / Venue</p>
+            <p id="detailVenue" class="text-slate-100 font-semibold mt-1">-</p>
+          </div>
+          <div class="rounded-xl bg-stage-950/70 border border-stage-800 p-3">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">⏰ Jam / Loading</p>
+            <p id="detailJam" class="text-slate-100 font-semibold mt-1">-</p>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-stage-950/70 border border-stage-800 p-3.5">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">🎤 Lineup &amp; Catatan Teknis</p>
+          <p id="detailCatatan" class="text-slate-200 text-xs sm:text-sm whitespace-pre-line leading-relaxed">-</p>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-5 border-t border-stage-800 bg-stage-950/40 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" id="btnShareWA"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer">
+          <span>📲</span> Share ke WhatsApp
+        </button>
+
+        <div id="detailAdminActions" class="hidden items-center gap-2">
+          <button type="button" id="btnEditJob"
+            class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 transition cursor-pointer">
+            Edit
+          </button>
+          <button type="button" id="btnDeleteJob"
+            class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 transition cursor-pointer">
+            Hapus
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FORM TAMBAH / EDIT JOB (ADMIN) -->
+  <div id="modalForm" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <form id="jobForm" class="w-full max-w-lg rounded-2xl bg-stage-900 border border-stage-700 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="p-4 sm:p-5 border-b border-stage-800 flex items-center justify-between">
+        <h3 id="formModalTitle" class="text-base sm:text-lg font-extrabold text-white">Tambah Jadwal Baru</h3>
+        <button type="button" data-close="modalForm"
+          class="w-8 h-8 rounded-lg bg-stage-800 hover:bg-stage-700 text-slate-300 flex items-center justify-center cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-3.5 overflow-y-auto text-sm">
+        <input type="hidden" id="jobId" />
+
+        <!-- Pesan Error Validasi Anti-Bentrok -->
+        <div id="formError" class="hidden rounded-xl border border-rose-500/50 bg-rose-500/15 px-3.5 py-2.5 text-xs font-semibold text-rose-200"></div>
+
+        <div>
+          <label for="inputNama" class="block text-xs font-bold text-slate-300 mb-1">Nama Acara / Event *</label>
+          <input id="inputNama" type="text" required placeholder="Contoh: Wedding Anisa & Dimas"
+            class="w-full rounded-xl bg-stage-950 border border-stage-700 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 px-3.5 py-2.5 text-sm text-white outline-none" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="inputTanggal" class="block text-xs font-bold text-slate-300 mb-1">Tanggal *</label>
+            <input id="inputTanggal" type="date" required
+              class="w-full rounded-xl bg-stage-950 border border-stage-700 focus:border-amber-500 px-3.5 py-2.5 text-sm text-white outline-none" />
+          </div>
+          <div>
+            <label for="inputSesi" class="block text-xs font-bold text-slate-300 mb-1">Sesi Panggung *</label>
+            <select id="inputSesi" required
+              class="w-full rounded-xl bg-stage-950 border border-stage-700 focus:border-amber-500 px-3.5 py-2.5 text-sm text-white outline-none">
+              <option value="SIANG">☀️ SIANG</option>
+              <option value="MALAM">🌙 MALAM</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="inputStatus" class="block text-xs font-bold text-slate-300 mb-1">Status Job *</label>
+            <select id="inputStatus" required
+              class="w-full rounded-xl bg-stage-950 border border-stage-700 focus:border-amber-500 px-3.5 py-2.5 text-sm text-white outline-none">
+              <option value="Booking / DP">Booking / DP</option>
+              <option value="Lunas / Fix">Lunas / Fix</option>
+              <option value="Selesai">Selesai</option>
+              <option value="Batal">Batal</option>
+            </select>
+          </div>
+          <div>
+            <label for="inputJam" class="block text-xs font-bold text-slate-300 mb-1">Jam Loading / Main</label>
+            <input id="inputJam" type="text" placeholder="Loading 16:00 | Main 19:30"
+              class="w-full rounded-xl bg-stage-950 border border-stage-700 focus:border-amber-500 px-3.5 py-2.5 text-sm text-white outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label for="inputVenue" class="block text-xs font-bold text-slate-300 mb-1">Lokasi / Venue *</label>
+          <input id="inputVenue" type="text" required placeholder="Contoh: Gedung Sasana Krida"
+            class="w-full rounded-xl bg-stage-950 border border-stage-700 focus:border-amber-500 px-3.5 py-2.5 text-sm text-white outline-none" />
+        </div>
+
+        <div>
+          <label for="inputCatatan" class="block text-xs font-bold text-slate-300 mb-1">Lineup &amp; Catatan Teknis</label>
+          <textarea id="inputCatatan" rows="3" placeholder="Kebutuhan sound, dresscode, daftar kru..."
+            class="w-full rounded-xl bg-stage-950 border border-stage-700 focus:border-amber-500 px-3.5 py-2.5 text-sm text-white outline-none resize-none"></textarea>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-5 border-t border-stage-800 bg-stage-950/40 flex items-center justify-end gap-2">
+        <button type="button" data-close="modalForm"
+          class="px-4 py-2.5 rounded-xl text-xs font-bold bg-stage-800 hover:bg-stage-700 text-slate-300 cursor-pointer">
+          Batal
+        </button>
+        <button type="submit" id="btnSaveJob"
+          class="px-5 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 cursor-pointer">
+          Simpan Jadwal
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL: LOGIN PIN ADMIN -->
+  <div id="modalPin" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <form id="pinForm" class="w-full max-w-xs rounded-2xl bg-stage-900 border border-stage-700 shadow-2xl p-5 space-y-4">
+      <div class="text-center space-y-1">
+        <div class="w-11 h-11 rounded-xl bg-stage-800 border border-stage-600 flex items-center justify-center mx-auto text-xl">
+          🔐
+        </div>
+        <h3 class="text-base font-extrabold text-white">Akses Mode Admin</h3>
+        <p class="text-xs text-slate-400">Masukkan PIN untuk mengelola jadwal (default: <code class="text-amber-300">1234</code>)</p>
+      </div>
+
+      <div>
+        <input id="pinInput" type="password" inputmode="numeric" maxlength="10" placeholder="••••" required
+          class="w-full text-center tracking-[0.5em] text-lg font-extrabold rounded-xl bg-stage-950 border border-stage-700 focus:border-amber-500 px-3.5 py-2.5 text-white outline-none" />
+        <p id="pinError" class="hidden text-xs font-semibold text-rose-400 text-center mt-2">PIN salah. Silakan coba lagi.</p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="button" data-close="modalPin"
+          class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-stage-800 hover:bg-stage-700 text-slate-300 cursor-pointer">
+          Batal
+        </button>
+        <button type="submit"
+          class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer">
+          Masuk
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- SCRIPT UTAMA (Firebase v10 Modular + Fallback localStorage) -->
+  <script type="module">
+    // =========================================================================
+    // 1. KONFIGURASI ADMIN & FIREBASE CLOUD FIRESTORE (v10 Modular CDN)
+    // =========================================================================
+    const ADMIN_PIN = "1234"; // Ganti PIN default sesuai kebutuhan Anda
+    const STORAGE_KEY = "jadwal_panggung_siang_malam_v2";
+    const COLLECTION_NAME = "jadwal_panggung";
+
+    // Kosongkan apiKey jika ingin memakai mode lokal (localStorage).
+    // Isi dengan konfigurasi dari Firebase Console agar data real-time antar HP kru.
+    const firebaseConfig = {
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
+
+    const isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
+    let db = null;
+    let fs = null;
+
+    // =========================================================================
+    // 2. STATE APLIKASI
+    // =========================================================================
+    const today = new Date();
+    let currentYear = today.getFullYear();
+    let currentMonth = today.getMonth();
+    let currentFilter = "all"; // 'all' | 'SIANG' | 'MALAM'
+    let isAdmin = false;
+    let jobs = [];
+    let selectedJobId = null;
+
+    const NAMA_BULAN = [
+      "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+      "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+    ];
+    const NAMA_HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+
+    // =========================================================================
+    // 3. UTILITAS TANGGAL, ESCAPE HTML, STATUS & DATA CONTOH
+    // =========================================================================
+    function toDateStr(year, monthIndex, day) {
+      return `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    }
+
+    function formatTanggalIndo(dateStr) {
+      if (!dateStr) return "-";
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      return `${NAMA_HARI[dt.getDay()]}, ${d} ${NAMA_BULAN[m - 1]} ${y}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function getStatusStyle(status) {
+      switch (status) {
+        case "Lunas / Fix":
+          return { badge: "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40", dot: "bg-emerald-400" };
+        case "Booking / DP":
+          return { badge: "bg-sky-500/20 text-sky-300 border border-sky-500/40", dot: "bg-sky-400" };
+        case "Selesai":
+          return { badge: "bg-slate-600/30 text-slate-300 border border-slate-500/40", dot: "bg-slate-400" };
+        case "Batal":
+          return { badge: "bg-rose-500/20 text-rose-300 border border-rose-500/40", dot: "bg-rose-400" };
+        default:
+          return { badge: "bg-stage-700 text-slate-300 border border-stage-600", dot: "bg-slate-400" };
+      }
+    }
+
+    function getCountdownBadge(dateStr) {
+      const nowMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const target = new Date(y, m - 1, d);
+      const diffDays = Math.round((target - nowMidnight) / (1000 * 60 * 60 * 24));
+
+      if (diffDays === 0) {
+        return { text: "HARI INI", cls: "bg-emerald-500/20 text-emerald-300 border border-emerald-500/50" };
+      }
+      if (diffDays === 1) {
+        return { text: "BESOK", cls: "bg-rose-500/20 text-rose-300 border border-rose-500/50" };
+      }
+      return { text: `H-${diffDays}`, cls: "bg-stage-700 text-slate-200 border border-stage-600" };
+    }
+
+    // 5 data contoh relatif terhadap hari ini agar tampilan langsung terisi
+    function buildSampleJobs() {
+      const addDays = (offset) => {
+        const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset);
+        return toDateStr(d.getFullYear(), d.getMonth(), d.getDate());
+      };
+
+      return [
+        {
+          id: "sample-1",
+          nama: "Wedding Anisa & Dimas",
+          tanggal: addDays(0),
+          sesi: "SIANG",
+          status: "Lunas / Fix",
+          venue: "Gedung Sasana Krida, Sragen",
+          jam: "Loading 07:00 | Soundcheck 08:30 | Main 10:00",
+          catatan: "Dresscode: Batik modern.\nLineup: Full band akustik + MC.\nCatatan: Bawa tambahan mic wireless 2 unit."
+        },
+        {
+          id: "sample-2",
+          nama: "Pentas Rakyat Karangmalang",
+          tanggal: addDays(0),
+          sesi: "MALAM",
+          status: "Booking / DP",
+          venue: "Lapangan Utama Karangmalang",
+          jam: "Loading 16:00 | Soundcheck 17:30 | Main 19:30",
+          catatan: "Panggung ukuran 8x6m.\nRigging & lighting dari panitia.\nRequest pembuka: Dangdut koplo & pop Jawa."
+        },
+        {
+          id: "sample-3",
+          nama: "Syukuran & Gathering Kantor",
+          tanggal: addDays(1),
+          sesi: "SIANG",
+          status: "Booking / DP",
+          venue: "Pendopo Joglo Lestari",
+          jam: "Loading 08:00 | Main 11:00 - 14:30",
+          catatan: "Format: Electone + 2 penyanyi.\nKebutuhan listrik 3000W aman dari lokasi."
+        },
+        {
+          id: "sample-4",
+          nama: "Festival Musik Akhir Tahun",
+          tanggal: addDays(3),
+          sesi: "MALAM",
+          status: "Lunas / Fix",
+          venue: "Alun-Alun Kota Sragen",
+          jam: "Loading 15:00 | Soundcheck 16:30 | Show 20:00",
+          catatan: "Main stage utama, 2 set @45 menit.\nLineup lengkap (Drum, Bass, Gitar, Key, Vokal x2)."
+        },
+        {
+          id: "sample-5",
+          nama: "Tasyakuran Keluarga H. Rahman",
+          tanggal: addDays(6),
+          sesi: "MALAM",
+          status: "Booking / DP",
+          venue: "Kediaman Jl. Sukowati No. 18",
+          jam: "Loading 17:00 | Main 19:30",
+          catatan: "Tenda semi-outdoor. Gunakan sound 5000W."
+        }
+      ];
+    }
+
+    function showToast(msg, icon = "✅") {
+      const toast = document.getElementById("toast");
+      document.getElementById("toastIcon").textContent = icon;
+      document.getElementById("toastMsg").textContent = msg;
+      toast.classList.remove("hidden");
+      toast.classList.add("flex");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        toast.classList.add("hidden");
+        toast.classList.remove("flex");
+      }, 2800);
+    }
+
+    function setDbStatus(text, dotColorClass) {
+      document.getElementById("dbStatusText").textContent = text;
+      const dot = document.getElementById("dbStatusDot");
+      dot.className = `w-2 h-2 rounded-full ${dotColorClass}`;
+    }
+
+    // =========================================================================
+    // 4. MODAL HELPERS & SHARE WHATSAPP
+    // =========================================================================
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove("hidden");
+      el.classList.add("flex");
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+    }
+
+    function shareJobToWA(job) {
+      if (!job) return;
+      const icon = job.sesi === "SIANG" ? "☀️" : "🌙";
+      const text = [
+        `*INFO JADWAL PANGGUNG* ${icon}`,
+        `━━━━━━━━━━━━━━━━━━`,
+        `📌 *Acara:* ${job.nama}`,
+        `📅 *Tanggal:* ${formatTanggalIndo(job.tanggal)}`,
+        `${icon} *Sesi:* ${job.sesi}`,
+        `📍 *Venue:* ${job.venue || "-"}`,
+        `⏰ *Loading/SC:* ${job.jam || "-"}`,
+        `✅ *Status:* ${job.status}`,
+        ``,
+        `🎤 *Catatan Teknis / Lineup:*`,
+        `${job.catatan || "-"}`,
+        `━━━━━━━━━━━━━━━━━━`,
+        `_Mohon kru hadir tepat waktu. Terima kasih!_`
+      ].join("\n");
+
+      const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
+      window.open(waUrl, "_blank", "noopener,noreferrer");
+    }
+
+    // =========================================================================
+    // 5. DATA LAYER (Firebase Cloud Firestore v10 + Fallback localStorage)
+    // =========================================================================
+    function loadFromLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          jobs = JSON.parse(raw);
+          return;
+        }
+      } catch (e) {
+        console.warn("Gagal membaca localStorage:", e);
+      }
+      jobs = buildSampleJobs();
+      saveToLocal();
+    }
+
+    function saveToLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(jobs));
+      } catch (e) {
+        console.warn("Gagal menyimpan localStorage:", e);
+      }
+    }
+
+    async function initDataLayer() {
+      if (!isFirebaseConfigured) {
+        loadFromLocal();
+        setDbStatus("Mode Lokal (localStorage)", "bg-amber-400");
+        renderAll();
+        return;
+      }
+
+      try {
+        setDbStatus("Menghubungkan ke Cloud Firestore...", "bg-sky-400 animate-pulse");
+        const appMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+        const fsMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+
+        const app = appMod.initializeApp(firebaseConfig);
+        db = fsMod.getFirestore(app);
+        fs = fsMod;
+
+        const colRef = fs.collection(db, COLLECTION_NAME);
+        fs.onSnapshot(
+          colRef,
+          (snapshot) => {
+            jobs = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+            setDbStatus(`Terhubung Real-time (${jobs.length} jadwal)`, "bg-emerald-400");
+            renderAll();
+          },
+          (err) => {
+            console.error("Firestore snapshot error:", err);
+            loadFromLocal();
+            setDbStatus("Fallback Lokal (Firestore error)", "bg-amber-400");
+            renderAll();
+          }
+        );
+      } catch (err) {
+        console.error("Gagal memuat Firebase:", err);
+        loadFromLocal();
+        setDbStatus("Mode Lokal (localStorage)", "bg-amber-400");
+        renderAll();
+      }
+    }
+
+    async function saveJobData(id, payload) {
+      if (isFirebaseConfigured && db && fs) {
+        if (id) {
+          await fs.updateDoc(fs.doc(db, COLLECTION_NAME, id), payload);
+        } else {
+          await fs.addDoc(fs.collection(db, COLLECTION_NAME), payload);
+        }
+        return;
+      }
+
+      // Fallback localStorage
+      if (id) {
+        const idx = jobs.findIndex((j) => j.id === id);
+        if (idx !== -1) jobs[idx] = { id, ...payload };
+      } else {
+        jobs.push({ id: `local-${Date.now()}`, ...payload });
+      }
+      saveToLocal();
+      renderAll();
+    }
+
+    async function deleteJobData(id) {
+      if (isFirebaseConfigured && db && fs) {
+        await fs.deleteDoc(fs.doc(db, COLLECTION_NAME, id));
+        return;
+      }
+      jobs = jobs.filter((j) => j.id !== id);
+      saveToLocal();
+      renderAll();
+    }
+
+    // =========================================================================
+    // 6. RENDER PANEL JADWAL TERDEKAT
+    // =========================================================================
+    function renderUpcoming() {
+      const container = document.getElementById("upcomingList");
+      const countBadge = document.getElementById("upcomingCountBadge");
+      const todayStr = toDateStr(today.getFullYear(), today.getMonth(), today.getDate());
+
+      const upcoming = jobs
+        .filter((j) => {
+          if (!j.tanggal || j.tanggal < todayStr) return false;
+          if (currentFilter !== "all" && j.sesi !== currentFilter) return false;
+          return true;
+        })
+        .sort((a, b) => {
+          if (a.tanggal !== b.tanggal) return a.tanggal.localeCompare(b.tanggal);
+          if (a.sesi === b.sesi) return 0;
+          return a.sesi === "SIANG" ? -1 : 1;
+        });
+
+      countBadge.textContent = `${upcoming.length} Agenda`;
+
+      if (upcoming.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full rounded-xl border border-dashed border-stage-600/80 bg-stage-900/40 py-8 px-4 text-center">
+            <p class="text-sm font-semibold text-slate-300">Belum ada jadwal mendatang</p>
+            <p class="text-xs text-slate-500 mt-1">Ubah filter sesi di atas atau aktifkan Mode Admin untuk menambah jadwal baru.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = upcoming.slice(0, 6).map((job) => {
+        const isSiang = job.sesi === "SIANG";
+        const cd = getCountdownBadge(job.tanggal);
+        const st = getStatusStyle(job.status);
+        const isCancelled = job.status === "Batal";
+        const borderAccent = isSiang
+          ? "border-amber-500/35 hover:border-amber-400/70"
+          : "border-indigo-500/35 hover:border-indigo-400/70";
+        const sesiBadge = isSiang
+          ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+          : "bg-indigo-500/20 text-indigo-300 border border-indigo-500/40";
+
+        return `
+          <article class="rounded-xl bg-stage-900/80 border ${borderAccent} p-3.5 flex flex-col justify-between gap-3 transition ${isCancelled ? "opacity-60" : ""}">
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1.5">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold tracking-wide ${cd.cls}">${cd.text}</span>
+                  <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${sesiBadge}">${isSiang ? "☀️" : "🌙"} ${job.sesi}</span>
+                </div>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${st.badge}">
+                  <span class="w-1.5 h-1.5 rounded-full ${st.dot}"></span>
+                  ${escapeHtml(job.status)}
+                </span>
+              </div>
+
+              <div>
+                <p class="text-[11px] font-semibold text-slate-400">${formatTanggalIndo(job.tanggal)}</p>
+                <h3 class="text-sm font-extrabold text-white leading-snug mt-0.5 ${isCancelled ? "line-through" : ""}">${escapeHtml(job.nama)}</h3>
+                <p class="text-xs text-slate-300 mt-1 flex items-center gap-1 truncate">
+                  <span>📍</span>
+                  <span class="truncate">${escapeHtml(job.venue || "-")}</span>
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 pt-2 border-t border-stage-700/70">
+              <button type="button" data-upcoming-detail="${escapeHtml(job.id)}"
+                class="flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-semibold bg-stage-800 hover:bg-stage-700 border border-stage-600 text-slate-200 transition cursor-pointer">
+                Detail
+              </button>
+              <button type="button" data-upcoming-wa="${escapeHtml(job.id)}"
+                class="flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-semibold bg-emerald-600/90 hover:bg-emerald-500 text-white transition cursor-pointer">
+                Share WA
+              </button>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      container.querySelectorAll("[data-upcoming-detail]").forEach((btn) => {
+        btn.addEventListener("click", () => openDetailModal(btn.dataset.upcomingDetail));
+      });
+      container.querySelectorAll("[data-upcoming-wa]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const job = jobs.find((j) => j.id === btn.dataset.upcomingWa);
+          shareJobToWA(job);
+        });
+      });
+    }
+
+    // =========================================================================
+    // 7. RENDER KALENDER BULANAN
+    // =========================================================================
+    function renderCalendar() {
+      document.getElementById("monthYearLabel").textContent = `${NAMA_BULAN[currentMonth]} ${currentYear}`;
+      const grid = document.getElementById("calendarGrid");
+
+      const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const todayStr = toDateStr(today.getFullYear(), today.getMonth(), today.getDate());
+
+      let html = "";
+
+      // Sel kosong sebelum tanggal 1
+      for (let i = 0; i < firstDay; i++) {
+        html += `<div class="cal-cell rounded-xl bg-stage-950/30 border border-stage-800/40"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = toDateStr(currentYear, currentMonth, day);
+        const isToday = dateStr === todayStr;
+
+        const dayJobs = jobs
+          .filter((j) => j.tanggal === dateStr && (currentFilter === "all" || j.sesi === currentFilter))
+          .sort((a, b) => (a.sesi === "SIANG" ? -1 : 1));
+
+        const pillsHtml = dayJobs.map((job) => {
+          const isSiang = job.sesi === "SIANG";
+          const isCancelled = job.status === "Batal";
+          const cls = isSiang
+            ? "bg-amber-500/20 border-amber-500/50 text-amber-200 hover:bg-amber-500/30"
+            : "bg-indigo-500/25 border-indigo-500/50 text-indigo-200 hover:bg-indigo-500/35";
+          return `
+            <button type="button" data-job-id="${escapeHtml(job.id)}"
+              class="w-full text-left px-1.5 py-1 rounded-lg border text-[10px] sm:text-[11px] font-bold leading-tight transition cursor-pointer truncate ${cls} ${isCancelled ? "line-through opacity-60" : ""}">
+              <span>${isSiang ? "☀️" : "🌙"}</span>
+              <span class="hidden sm:inline">${escapeHtml(job.nama)}</span>
+              <span class="sm:hidden">${escapeHtml(job.sesi)}</span>
+            </button>
+          `;
+        }).join("");
+
+        html += `
+          <div data-cell-date="${dateStr}"
+            class="cal-cell group rounded-xl p-1.5 sm:p-2 border flex flex-col gap-1 transition ${
+              isToday
+                ? "bg-stage-850/90 border-amber-400/70 shadow-inner"
+                : "bg-stage-900/60 border-stage-800/80 hover:border-stage-600"
+            } ${isAdmin ? "cursor-pointer" : ""}">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold ${
+                isToday
+                  ? "w-6 h-6 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center"
+                  : "text-slate-300"
+              }">${day}</span>
+              ${
+                isAdmin
+                  ? `<button type="button" data-add-date="${dateStr}" title="Tambah jadwal"
+                      class="w-5 h-5 rounded-md bg-stage-800 hover:bg-amber-500 text-slate-400 hover:text-slate-950 text-xs font-bold flex items-center justify-center opacity-70 sm:opacity-0 sm:group-hover:opacity-100 transition cursor-pointer">+</button>`
+                  : ""
+              }
+            </div>
+            <div class="flex flex-col gap-1 mt-0.5">${pillsHtml}</div>
+          </div>
+        `;
+      }
+
+      grid.innerHTML = html;
+
+      // Event: klik pill job -> buka Detail
+      grid.querySelectorAll("[data-job-id]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openDetailModal(btn.dataset.jobId);
+        });
+      });
+
+      // Event: klik tombol + atau sel tanggal saat Admin aktif -> tambah jadwal
+      grid.querySelectorAll("[data-add-date]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (isAdmin) openFormModal(null, btn.dataset.addDate);
+        });
+      });
+
+      grid.querySelectorAll("[data-cell-date]").forEach((cell) => {
+        cell.addEventListener("click", () => {
+          if (isAdmin) openFormModal(null, cell.dataset.cellDate);
+        });
+      });
+    }
+
+    function renderAll() {
+      renderUpcoming();
+      renderCalendar();
+    }
+
+    // =========================================================================
+    // 8. DETAIL MODAL & FORM ADMIN MODAL
+    // =========================================================================
+    function openDetailModal(jobId) {
+      const job = jobs.find((j) => j.id === jobId);
+      if (!job) return;
+      selectedJobId = job.id;
+
+      const isSiang = job.sesi === "SIANG";
+      const st = getStatusStyle(job.status);
+      const sesiBadge = isSiang
+        ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+        : "bg-indigo-500/20 text-indigo-300 border border-indigo-500/40";
+
+      document.getElementById("detailBadges").innerHTML = `
+        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${sesiBadge}">${isSiang ? "☀️" : "🌙"} ${job.sesi}</span>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${st.badge}">
+          <span class="w-1.5 h-1.5 rounded-full ${st.dot}"></span>
+          ${escapeHtml(job.status)}
+        </span>
+      `;
+      document.getElementById("detailTitle").textContent = job.nama;
+      document.getElementById("detailDate").textContent = formatTanggalIndo(job.tanggal);
+      document.getElementById("detailVenue").textContent = job.venue || "-";
+      document.getElementById("detailJam").textContent = job.jam || "-";
+      document.getElementById("detailCatatan").textContent = job.catatan || "-";
+
+      const adminActions = document.getElementById("detailAdminActions");
+      if (isAdmin) {
+        adminActions.classList.remove("hidden");
+        adminActions.classList.add("flex");
+      } else {
+        adminActions.classList.add("hidden");
+        adminActions.classList.remove("flex");
+      }
+
+      openModal("modalDetail");
+    }
+
+    function openFormModal(job = null, defaultDate = "") {
+      document.getElementById("formError").classList.add("hidden");
+      if (job) {
+        document.getElementById("formModalTitle").textContent = "Edit Jadwal Panggung";
+        document.getElementById("jobId").value = job.id;
+        document.getElementById("inputNama").value = job.nama || "";
+        document.getElementById("inputTanggal").value = job.tanggal || "";
+        document.getElementById("inputSesi").value = job.sesi || "SIANG";
+        document.getElementById("inputStatus").value = job.status || "Booking / DP";
+        document.getElementById("inputJam").value = job.jam || "";
+        document.getElementById("inputVenue").value = job.venue || "";
+        document.getElementById("inputCatatan").value = job.catatan || "";
+      } else {
+        document.getElementById("formModalTitle").textContent = "Tambah Jadwal Baru";
+        document.getElementById("jobForm").reset();
+        document.getElementById("jobId").value = "";
+        document.getElementById("inputTanggal").value =
+          defaultDate || toDateStr(today.getFullYear(), today.getMonth(), today.getDate());
+        document.getElementById("inputSesi").value = currentFilter === "MALAM" ? "MALAM" : "SIANG";
+      }
+      openModal("modalForm");
+    }
+
+    // =========================================================================
+    // 9. MODE ADMIN (PIN)
+    // =========================================================================
+    function updateAdminUI() {
+      const btnAdd = document.getElementById("btnAddQuick");
+      const banner = document.getElementById("adminBanner");
+      const icon = document.getElementById("adminBtnIcon");
+      const label = document.getElementById("adminBtnLabel");
+
+      if (isAdmin) {
+        btnAdd.classList.remove("hidden");
+        btnAdd.classList.add("inline-flex");
+        banner.classList.remove("hidden");
+        icon.textContent = "🔓";
+        label.textContent = "Admin Aktif";
+      } else {
+        btnAdd.classList.add("hidden");
+        btnAdd.classList.remove("inline-flex");
+        banner.classList.add("hidden");
+        icon.textContent = "🔒";
+        label.textContent = "Mode Admin";
+      }
+      renderCalendar();
+    }
+
+    // =========================================================================
+    // 10. EVENT LISTENERS
+    // =========================================================================
+    // Tutup modal
+    document.querySelectorAll("[data-close]").forEach((btn) => {
+      btn.addEventListener("click", () => closeModal(btn.dataset.close));
+    });
+    ["modalDetail", "modalForm", "modalPin"].forEach((id) => {
+      document.getElementById(id).addEventListener("click", (e) => {
+        if (e.target.id === id) closeModal(id);
+      });
+    });
+
+    // Filter sesi
+    document.querySelectorAll(".filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentFilter = btn.dataset.filter;
+        document.querySelectorAll(".filter-btn").forEach((b) => {
+          const active = b.dataset.filter === currentFilter;
+          b.className = active
+            ? "filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-stage-700 text-white"
+            : "filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-400 hover:text-white";
+        });
+        renderAll();
+      });
+    });
+
+    // Navigasi bulan
+    document.getElementById("btnPrevMonth").addEventListener("click", () => {
+      currentMonth--;
+      if (currentMonth < 0) {
+        currentMonth = 11;
+        currentYear--;
+      }
+      renderCalendar();
+    });
+    document.getElementById("btnNextMonth").addEventListener("click", () => {
+      currentMonth++;
+      if (currentMonth > 11) {
+        currentMonth = 0;
+        currentYear++;
+      }
+      renderCalendar();
+    });
+    document.getElementById("btnToday").addEventListener("click", () => {
+      currentYear = today.getFullYear();
+      currentMonth = today.getMonth();
+      renderCalendar();
+    });
+
+    // Admin Toggle & Login
+    document.getElementById("btnAdminToggle").addEventListener("click", () => {
+      if (isAdmin) {
+        isAdmin = false;
+        updateAdminUI();
+        showToast("Keluar dari Mode Admin", "🔒");
+      } else {
+        document.getElementById("pinError").classList.add("hidden");
+        document.getElementById("pinInput").value = "";
+        openModal("modalPin");
+        setTimeout(() => document.getElementById("pinInput").focus(), 100);
+      }
+    });
+
+    document.getElementById("btnAdminLogout").addEventListener("click", () => {
+      isAdmin = false;
+      updateAdminUI();
+      showToast("Keluar dari Mode Admin", "🔒");
+    });
+
+    document.getElementById("pinForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (document.getElementById("pinInput").value === ADMIN_PIN) {
+        isAdmin = true;
+        closeModal("modalPin");
+        updateAdminUI();
+        showToast("Mode Admin Aktif", "🔓");
+      } else {
+        document.getElementById("pinError").classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("btnAddQuick").addEventListener("click", () => openFormModal());
+
+    // Share WA dari modal detail
+    document.getElementById("btnShareWA").addEventListener("click", () => {
+      const job = jobs.find((j) => j.id === selectedJobId);
+      shareJobToWA(job);
+    });
+
+    // Edit & Hapus dari modal detail
+    document.getElementById("btnEditJob").addEventListener("click", () => {
+      const job = jobs.find((j) => j.id === selectedJobId);
+      if (!job) return;
+      closeModal("modalDetail");
+      openFormModal(job);
+    });
+
+    document.getElementById("btnDeleteJob").addEventListener("click", async () => {
+      const job = jobs.find((j) => j.id === selectedJobId);
+      if (!job) return;
+      if (!confirm(`Hapus jadwal "${job.nama}"?`)) return;
+      try {
+        await deleteJobData(job.id);
+        closeModal("modalDetail");
+        showToast("Jadwal dihapus", "🗑️");
+      } catch (err) {
+        console.error(err);
+        showToast("Gagal menghapus jadwal", "⚠️");
+      }
+    });
+
+    // Simpan Form (dengan Validasi Anti-Bentrok)
+    document.getElementById("jobForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById("formError");
+      errBox.classList.add("hidden");
+
+      const id = document.getElementById("jobId").value.trim();
+      const payload = {
+        nama: document.getElementById("inputNama").value.trim(),
+        tanggal: document.getElementById("inputTanggal").value,
+        sesi: document.getElementById("inputSesi").value,
+        status: document.getElementById("inputStatus").value,
+        jam: document.getElementById("inputJam").value.trim(),
+        venue: document.getElementById("inputVenue").value.trim(),
+        catatan: document.getElementById("inputCatatan").value.trim()
+      };
+
+      // Validasi Anti-Bentrok (abaikan jadwal berstatus 'Batal')
+      const conflict = jobs.find(
+        (j) =>
+          j.tanggal === payload.tanggal &&
+          j.sesi === payload.sesi &&
+          j.id !== id &&
+          j.status !== "Batal"
+      );
+
+      if (conflict && payload.status !== "Batal") {
+        errBox.textContent = `⚠️ Jadwal Bentrok! ${formatTanggalIndo(payload.tanggal)} sesi ${payload.sesi} sudah terisi oleh "${conflict.nama}".`;
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      try {
+        await saveJobData(id || null, payload);
+        closeModal("modalForm");
+        showToast(id ? "Jadwal diperbarui" : "Jadwal baru ditambahkan", "✅");
+      } catch (err) {
+        console.error(err);
+        errBox.textContent = "Terjadi kesalahan saat menyimpan jadwal.";
+        errBox.classList.remove("hidden");
+      }
+    });
+
+    // Dukungan URL ?mode=admin
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("mode") === "admin") {
+      openModal("modalPin");
+      setTimeout(() => document.getElementById("pinInput").focus(), 150);
+    }
+
+    // Registrasi Service Worker PWA yang aman
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        try {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        } catch (err) {
+          // Diabaikan jika sw.js belum tersedia
+        }
+      });
+    }
+
+    // Jalankan Aplikasi
+    initDataLayer();
+  </script>
+</body>
+</html>
